@@ -421,7 +421,8 @@ const STORAGE_RANKING_KEY = 'noel_delivery_ranking_v1';
 const STORAGE_LAST_PLAYER_KEY = 'noel_delivery_last_player_v1';
 const STORAGE_SELECTED_CHAR_KEY = 'noel_delivery_selected_char_v1';
 const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v1';
-const RANKING_API_URL = '/api/ranking';
+const API_BASE_URL = 'https://api-noel.seteumdev.com.br';
+const RANKING_API_URL = `${API_BASE_URL}/api/ranking`;
 
 const DEFAULT_CHARACTER = {
     id: 'santa_default',
@@ -949,7 +950,7 @@ const gameBridge = {
         if (typeof window.io !== 'function' || this.socket) return;
 
         try {
-            this.socket = window.io({
+            this.socket = window.io(API_BASE_URL, {
                 reconnectionAttempts: 10,
                 reconnectionDelay: 1500
             });

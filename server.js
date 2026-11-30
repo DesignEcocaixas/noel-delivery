@@ -2,17 +2,43 @@
 
 require('dotenv').config();
 const http = require('http');
-const path = require('path');
 const express = require('express');
+const cors = require('cors');
 const { Server } = require('socket.io');
 const mysql = require('mysql2/promise');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3056;
+
+// Origens autorizadas (sem barra no final e sem /noel-delivery)
+const ALLOWED_ORIGINS = [
+    'https://designecocaixas.github.io',
+    'http://localhost:3056',
+    'http://127.0.0.1:5500'
+];
+
+// Necessário atrás do Nginx para ler o IP real do jogador no rate limit
+app.set('trust proxy', 1);
+
+app.use(cors({
+    origin: ALLOWED_ORIGINS,
+    methods: ['GET', 'POST']
+}));
 
 app.use(express.json({ limit: '16kb' }));
+
+const io = new Server(server, {
+    cors: {
+        origin: ALLOWED_ORIGINS,
+        methods: ['GET', 'POST']
+    }
+});
+
+// Rota rápida para testar se a API está no ar
+app.get('/', (req, res) => {
+    res.json({ ok: true, service: 'noel-delivery-api' });
+});
 
 //app.use(express.static(path.join(__dirname, 'public')));
 
