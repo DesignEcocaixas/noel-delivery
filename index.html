@@ -202,9 +202,14 @@
 
                         <div id="char-slider-stage" class="char-showcase-stage">
                             <div id="char-stage-card" class="char-stage-card">
-                                <div id="char-preview-wrap" class="char-preview-wrap char-spotlight-wrap">
+                                <div id="char-preview-wrap" class="char-preview-wrap char-spotlight-wrap is-loading">
+                                    <div id="char-preview-loader" class="activity-indicator" aria-label="Carregando personagem">
+                                        <span></span><span></span><span></span><span></span>
+                                        <span></span><span></span><span></span><span></span>
+                                        <span></span><span></span><span></span><span></span>
+                                    </div>
                                     <img id="char-preview-img" src="" alt="Personagem selecionado">
-                                    <div id="char-preview-fallback" class="char-preview-fallback">🎅</div>
+                                    <div id="char-preview-fallback" class="char-preview-fallback hidden">⚠️</div>
                                     <div id="char-lock-badge" class="char-lock-badge" aria-hidden="true">🔒</div>
                                 </div>
                                 <div id="char-name" class="char-name char-name-lg">Papai Noel</div>
@@ -354,6 +359,7 @@
         </div>
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script src="./js/personagens.js"></script>
     <script src="./js/game.js"></script>
 </body>

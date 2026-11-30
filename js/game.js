@@ -421,6 +421,7 @@ const STORAGE_RANKING_KEY = 'noel_delivery_ranking_v1';
 const STORAGE_LAST_PLAYER_KEY = 'noel_delivery_last_player_v1';
 const STORAGE_SELECTED_CHAR_KEY = 'noel_delivery_selected_char_v1';
 const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v1';
+const RANKING_API_URL = '/api/ranking';
 
 const DEFAULT_CHARACTER = {
     id: 'santa_default',
@@ -780,6 +781,7 @@ const ui = {
     charSliderStage: document.getElementById('char-slider-stage'),
     charPreviewImg: document.getElementById('char-preview-img'),
     charPreviewFallback: document.getElementById('char-preview-fallback'),
+    charPreviewLoader: document.getElementById('char-preview-loader'),
     charName: document.getElementById('char-name'),
     charSubtitle: document.getElementById('char-subtitle'),
     charCounter: document.getElementById('char-counter'),
@@ -833,7 +835,9 @@ const ui = {
     countdownOverlay: document.getElementById('countdown-overlay'),
     countdownPlayer: document.getElementById('countdown-player'),
     countdownNumber: document.getElementById('countdown-number'),
-    countdownSub: document.getElementById('countdown-sub')
+    countdownSub: document.getElementById('countdown-sub'),
+    titleRankingBox: document.getElementById('title-ranking-box'),
+    goRankingBox: document.getElementById('go-ranking-box')
 };
 
 const gameBridge = {
@@ -848,6 +852,12 @@ const gameBridge = {
     santaPreviewDataUrl: null,
     unlockedCharIds: new Set(),
     charAnimTimer: null,
+    charPreviewLoadToken: 0,
+    isRankingLoading: false,
+    socket: null,
+    isLiveRanking: false,
+    lastUpdatedPlayerKey: null,
+    highlightResetTimer: null,
 
     initStorage() {
         try {
@@ -902,15 +912,124 @@ const gameBridge = {
 
         this.renderRankingUI();
         this.renderCharacterSlider();
+        this.fetchRankingFromServer();
+        this.fetchRankingFromServer(true);
+        this.initRealtimeRanking();
+    },
+
+    applyServerRankingData(data, fromRealtime = false) {
+        if (!data || !Array.isArray(data.ranking)) return;
+
+        this.ranking = data.ranking;
+        if (typeof data.highScore === 'number') {
+            this.highScore = Math.max(this.highScore, data.highScore);
+        }
+        this.isRankingLoading = false;
+
+        try {
+            localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(this.ranking));
+        } catch (e) { }
+
+        if (fromRealtime && data.updatedPlayerKey) {
+            this.lastUpdatedPlayerKey = data.updatedPlayerKey;
+            if (this.highlightResetTimer) clearTimeout(this.highlightResetTimer);
+            this.highlightResetTimer = setTimeout(() => {
+                this.lastUpdatedPlayerKey = null;
+            }, 1300);
+        }
+
+        this.renderRankingUI();
+        if (ui.goHighscore) {
+            ui.goHighscore.textContent = this.highScore.toLocaleString('pt-BR');
+        }
+    },
+
+    initRealtimeRanking() {
+        // Se abrir o HTML sem servidor Node/Socket.IO, ignora sem gerar erro
+        if (typeof window.io !== 'function' || this.socket) return;
+
+        try {
+            this.socket = window.io({
+                reconnectionAttempts: 10,
+                reconnectionDelay: 1500
+            });
+
+            const setLiveIndicator = (isLive) => {
+                this.isLiveRanking = isLive;
+                if (ui.titleRankingBox) ui.titleRankingBox.classList.toggle('is-live', isLive);
+                if (ui.goRankingBox) ui.goRankingBox.classList.toggle('is-live', isLive);
+            };
+
+            this.socket.on('connect', () => setLiveIndicator(true));
+            this.socket.on('disconnect', () => setLiveIndicator(false));
+            this.socket.on('ranking:update', (data) => {
+                this.applyServerRankingData(data, true);
+            });
+        } catch (e) { }
+    },
+
+    async fetchRankingFromServer(showLoader = true) {
+        if (showLoader) {
+            this.isRankingLoading = true;
+            this.renderRankingUI();
+        }
+
+        try {
+            const res = await fetch(`${RANKING_API_URL}?limit=10`, { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.ok) {
+                this.applyServerRankingData(data, false);
+            }
+        } catch (e) {
+            // Mantém o ranking salvo localmente se estiver offline
+        } finally {
+            if (this.isRankingLoading) {
+                this.isRankingLoading = false;
+                this.renderRankingUI();
+            }
+        }
+    },
+
+    async syncScoreToServer(payload) {
+        this.isRankingLoading = true;
+        this.renderRankingUI();
+
+        try {
+            const res = await fetch(RANKING_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.ok) {
+                this.applyServerRankingData(data, false);
+            }
+        } catch (e) {
+        } finally {
+            if (this.isRankingLoading) {
+                this.isRankingLoading = false;
+                this.renderRankingUI();
+            }
+        }
     },
 
     getSelectedCharacter() {
         return CHARACTER_CATALOG[this.selectedCharIndex] || CHARACTER_CATALOG[0];
     },
 
+    createActivityIndicator(sizeClass = '') {
+        const el = document.createElement('div');
+        el.className = `activity-indicator${sizeClass ? ' ' + sizeClass : ''}`;
+        el.setAttribute('aria-label', 'Carregando');
+        el.innerHTML = '<span></span>'.repeat(12);
+        return el;
+    },
+
     isCharacterUnlocked(char) {
         if (!char || !char.unlockScore) return true;
-        return this.unlockedCharIds.has(char.id) || this.highScore >= char.unlockScore;
+        return this.unlockedCharIds.has(char.id);
     },
 
     saveUnlockedChars() {
@@ -1082,29 +1201,59 @@ const gameBridge = {
 
         const imgEl = ui.charPreviewImg;
         const fbEl = ui.charPreviewFallback;
-        fbEl.textContent = char.emoji || '🎅';
-
+        const wrapEl = ui.charPreviewWrap;
         const previewSrc = char.imgSrc || this.santaPreviewDataUrl;
-        if (previewSrc) {
-            imgEl.classList.remove('loaded');
-            fbEl.classList.remove('hidden');
+        const loadToken = ++this.charPreviewLoadToken;
 
+        const setLoading = () => {
+            if (wrapEl) wrapEl.classList.add('is-loading');
+            imgEl.classList.remove('loaded');
+            if (fbEl) fbEl.classList.add('hidden');
+        };
+
+        const setLoaded = () => {
+            if (wrapEl) wrapEl.classList.remove('is-loading');
+            imgEl.classList.add('loaded');
+            if (fbEl) fbEl.classList.add('hidden');
+        };
+
+        const setError = () => {
+            if (wrapEl) wrapEl.classList.remove('is-loading');
+            imgEl.classList.remove('loaded');
+            if (fbEl) {
+                fbEl.textContent = '⚠️';
+                fbEl.classList.remove('hidden');
+            }
+            if (char.imgSrc) {
+                ui.charSubtitle.textContent = `Adicione ${char.imgSrc}`;
+                ui.charSubtitle.classList.add('warn');
+            }
+        };
+
+        if (!previewSrc) {
+            // Ainda aguardando o canvas gerar o preview do Papai Noel padrão
+            setLoading();
+        } else if (imgEl.dataset.loadedSrc === previewSrc && imgEl.complete && imgEl.naturalWidth > 0) {
+            setLoaded();
+        } else {
+            setLoading();
             imgEl.onload = () => {
-                imgEl.classList.add('loaded');
-                fbEl.classList.add('hidden');
+                if (loadToken !== this.charPreviewLoadToken) return;
+                imgEl.dataset.loadedSrc = previewSrc;
+                setLoaded();
             };
             imgEl.onerror = () => {
-                imgEl.classList.remove('loaded');
-                fbEl.classList.remove('hidden');
-                if (char.imgSrc) {
-                    ui.charSubtitle.textContent = `Adicione ${char.imgSrc}`;
-                    ui.charSubtitle.classList.add('warn');
-                }
+                if (loadToken !== this.charPreviewLoadToken) return;
+                delete imgEl.dataset.loadedSrc;
+                setError();
             };
             imgEl.src = previewSrc;
-        } else {
-            imgEl.classList.remove('loaded');
-            fbEl.classList.remove('hidden');
+
+            // Caso o navegador já tenha a imagem em cache no momento da atribuição
+            if (imgEl.complete && imgEl.naturalWidth > 0) {
+                imgEl.dataset.loadedSrc = previewSrc;
+                setLoaded();
+            }
         }
 
         const total = CHARACTER_CATALOG.length;
@@ -1164,19 +1313,34 @@ const gameBridge = {
 
             const thumb = document.createElement('div');
             thumb.className = 'char-grid-thumb';
+            const loader = this.createActivityIndicator('sm');
+            thumb.appendChild(loader);
+
             const src = char.imgSrc || this.santaPreviewDataUrl;
 
             if (src) {
                 const img = document.createElement('img');
-                img.src = src;
                 img.alt = char.name;
                 img.loading = 'lazy';
-                img.onerror = () => {
-                    thumb.textContent = char.emoji || '🍕';
+
+                const finishGridImg = () => {
+                    img.classList.add('loaded');
+                    if (loader.parentNode) loader.remove();
                 };
+
+                img.onload = finishGridImg;
+                img.onerror = () => {
+                    if (loader.parentNode) loader.remove();
+                    img.remove();
+                    thumb.textContent = '⚠️';
+                };
+
+                img.src = src;
                 thumb.appendChild(img);
-            } else {
-                thumb.textContent = char.emoji || '🎅';
+
+                if (img.complete && img.naturalWidth > 0) {
+                    finishGridImg();
+                }
             }
 
             const nameEl = document.createElement('div');
@@ -1252,12 +1416,34 @@ const gameBridge = {
         this.checkScoreUnlocks(Math.max(score, this.highScore), false);
 
         this.renderRankingUI();
+
+        this.syncScoreToServer({
+            name: cleanName,
+            score,
+            pizzas,
+            maxCombo,
+            charId
+        });
+
         return score > prevOverall && score > 0;
     },
 
     renderRankingList(targetUl, maxItems = 5) {
         if (!targetUl) return;
         targetUl.innerHTML = '';
+
+        if (this.isRankingLoading) {
+            const loadingLi = document.createElement('li');
+            loadingLi.className = 'ranking-loading';
+            loadingLi.appendChild(this.createActivityIndicator('sm'));
+
+            const txt = document.createElement('span');
+            txt.textContent = 'Carregando ranking...';
+            loadingLi.appendChild(txt);
+
+            targetUl.appendChild(loadingLi);
+            return;
+        }
 
         if (this.ranking.length === 0) {
             const emptyLi = document.createElement('li');
@@ -1273,7 +1459,10 @@ const gameBridge = {
 
         this.ranking.slice(0, maxItems).forEach((entry, idx) => {
             const li = document.createElement('li');
-            li.className = 'ranking-item' + (activeKey && entry.key === activeKey ? ' is-current' : '');
+            const isJustUpdated = Boolean(this.lastUpdatedPlayerKey && entry.key === this.lastUpdatedPlayerKey);
+            li.className = 'ranking-item'
+                + (activeKey && entry.key === activeKey ? ' is-current' : '')
+                + (isJustUpdated ? ' is-just-updated' : '');
 
             const posSpan = document.createElement('span');
             posSpan.className = 'ranking-pos';
@@ -1827,22 +2016,55 @@ function generateProceduralTextures(scene) {
         g.destroy();
     }
 
-    // --- 2. CAIXA DE PIZZA (`pizza_box`: 32 x 26) ---
+    // --- 2. CAIXA DE PIZZA OITAVADA (`pizza_box`: 34 x 34) ---
     if (!scene.textures.exists('pizza_box')) {
         const g = scene.make.graphics({ x: 0, y: 0, add: false });
+
+        const traceOctagon = (x, y, w, h, cut) => {
+            g.beginPath();
+            g.moveTo(x + cut, y);
+            g.lineTo(x + w - cut, y);
+            g.lineTo(x + w, y + cut);
+            g.lineTo(x + w, y + h - cut);
+            g.lineTo(x + w - cut, y + h);
+            g.lineTo(x + cut, y + h);
+            g.lineTo(x, y + h - cut);
+            g.lineTo(x, y + cut);
+            g.closePath();
+        };
+
+        // Base / sombra kraft da caixa oitavada (efeito de espessura)
+        g.fillStyle(0xb45309, 1);
+        traceOctagon(3, 4.5, 28, 28, 8);
+        g.fillPath();
+
+        // Tampa oitavada principal (papelão creme claro para destacar no céu noturno)
         g.fillStyle(0xfef3c7, 1);
-        g.fillRoundedRect(2, 4, 28, 18, 3);
-        g.lineStyle(2, 0xb45309, 1);
-        g.strokeRoundedRect(2, 4, 28, 18, 3);
-        g.fillStyle(0xdc2626, 1);
-        g.fillRect(14, 4, 4, 18);
-        g.fillRect(2, 11, 28, 4);
+        traceOctagon(3, 2.5, 28, 28, 8);
+        g.fillPath();
+        g.lineStyle(2, 0x92400e, 1);
+        traceOctagon(3, 2.5, 28, 28, 8);
+        g.strokePath();
+
+        // Vinco interno da dobra oitavada da tampa
+        g.lineStyle(1.1, 0xd97706, 0.55);
+        traceOctagon(6, 5.5, 22, 22, 6);
+        g.strokePath();
+
+        // Estampa clássica de pizzaria (aro verde/vermelho + pizza no centro)
+        g.lineStyle(1.8, 0x16a34a, 0.9);
+        g.strokeCircle(17, 16.5, 8.2);
+        g.lineStyle(1.5, 0xdc2626, 0.95);
+        g.strokeCircle(17, 16.5, 6.2);
+
         g.fillStyle(0xfacc15, 1);
-        g.fillCircle(16, 13, 4.5);
+        g.fillCircle(17, 16.5, 4.4);
         g.fillStyle(0xef4444, 1);
-        g.fillCircle(15, 12, 1.4);
-        g.fillCircle(17.5, 14, 1.3);
-        g.generateTexture('pizza_box', 32, 26);
+        g.fillCircle(15.6, 15.2, 1.3);
+        g.fillCircle(18.6, 16.1, 1.2);
+        g.fillCircle(16.8, 18.2, 1.2);
+
+        g.generateTexture('pizza_box', 34, 34);
         g.destroy();
     }
 
@@ -1851,9 +2073,9 @@ function generateProceduralTextures(scene) {
         const g = scene.make.graphics({ x: 0, y: 0, add: false });
         // Cordas do paraquedas
         g.lineStyle(1.6, 0xfef3c7, 0.9);
-        g.lineBetween(11, 26, 20, 44);
-        g.lineBetween(49, 26, 40, 44);
-        g.lineBetween(30, 24, 30, 44);
+        g.lineBetween(11, 26, 18, 38);
+        g.lineBetween(49, 26, 42, 38);
+        g.lineBetween(30, 24, 30, 35);
 
         // Cúpula do paraquedas (vermelho e branco natalino)
         g.fillStyle(0xef4444, 1);
@@ -1870,17 +2092,64 @@ function generateProceduralTextures(scene) {
         g.arc(30, 28, 22, Math.PI, 0, false);
         g.strokePath();
 
-        // Pilha de 3 caixas de pizza com laço verde e dourado
-        [56, 48, 40].forEach((yPos) => {
+        // Pilha de 3 caixas de pizza oitavadas em perspectiva 3D
+        const drawOctaBoxSide = (yTop) => {
+            const h = 7;
+            // Chanfro esquerdo
+            g.fillStyle(0xfde68a, 1);
+            g.beginPath();
+            g.moveTo(12, yTop - 3);
+            g.lineTo(20, yTop);
+            g.lineTo(20, yTop + h);
+            g.lineTo(12, yTop + h - 3);
+            g.closePath();
+            g.fillPath();
+            g.lineStyle(1.3, 0x92400e, 1);
+            g.strokePath();
+
+            // Frente plana
             g.fillStyle(0xfef3c7, 1);
-            g.fillRoundedRect(13, yPos, 34, 9, 2.5);
-            g.lineStyle(1.6, 0xb45309, 1);
-            g.strokeRoundedRect(13, yPos, 34, 9, 2.5);
-        });
+            g.fillRect(20, yTop, 20, h);
+            g.lineStyle(1.3, 0x92400e, 1);
+            g.strokeRect(20, yTop, 20, h);
+
+            // Chanfro direito (mais sombreado)
+            g.fillStyle(0xd97706, 1);
+            g.beginPath();
+            g.moveTo(40, yTop);
+            g.lineTo(48, yTop - 3);
+            g.lineTo(48, yTop + h - 3);
+            g.lineTo(40, yTop + h);
+            g.closePath();
+            g.fillPath();
+            g.lineStyle(1.3, 0x92400e, 1);
+            g.strokePath();
+        };
+
+        [56, 49, 42].forEach((yPos) => drawOctaBoxSide(yPos));
+
+        // Tampa oitavada superior da pilha
+        g.fillStyle(0xfef3c7, 1);
+        g.beginPath();
+        g.moveTo(20, 34);
+        g.lineTo(40, 34);
+        g.lineTo(48, 37);
+        g.lineTo(48, 39);
+        g.lineTo(40, 42);
+        g.lineTo(20, 42);
+        g.lineTo(12, 39);
+        g.lineTo(12, 37);
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(1.4, 0x92400e, 1);
+        g.strokePath();
+
+        // Fita verde e laço dourado natalino
         g.fillStyle(0x16a34a, 1);
-        g.fillRect(27.5, 40, 5, 25);
+        g.fillRect(27.5, 34, 5, 29);
         g.fillStyle(0xfacc15, 1);
-        g.fillCircle(30, 40, 4.5);
+        g.fillCircle(30, 38, 4.2);
+
         g.generateTexture('pizza_pack', 60, 68);
         g.destroy();
     }
@@ -3695,6 +3964,7 @@ class NoelDeliveryScene extends Phaser.Scene {
         this.syncAllHUD();
 
         gameBridge.renderRankingUI();
+        gameBridge.fetchRankingFromServer();
         gameBridge.renderCharacterSlider();
     }
 
@@ -4785,9 +5055,9 @@ class NoelDeliveryScene extends Phaser.Scene {
 
         this.obstaclesGroup.getChildren().slice().forEach((obs) => {
             if (obs.obstacleType === 'pine') {
-             obs.worldX -= moveDx;
-             obs.x = Math.round(obs.worldX);
-             obs.y = this.groundY + 4;
+                obs.worldX -= moveDx;
+                obs.x = Math.round(obs.worldX);
+                obs.y = this.groundY + 4;
             } else if (obs.obstacleType === 'bird') {
                 obs.x -= (speed + obs.extraSpeed) * dt;
                 obs.y = obs.baseY + Math.sin(time * 0.008 + obs.waveOffset) * 14;
