@@ -923,12 +923,13 @@ const gameBridge = {
 
         this.ranking = data.ranking;
         if (typeof data.highScore === 'number') {
-            this.highScore = Math.max(this.highScore, data.highScore);
+            this.highScore = data.highScore;
         }
         this.isRankingLoading = false;
 
         try {
             localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(this.ranking));
+            localStorage.setItem(STORAGE_HIGHSCORE_KEY, String(this.highScore));
         } catch (e) { }
 
         if (fromRealtime && data.updatedPlayerKey) {
@@ -942,6 +943,12 @@ const gameBridge = {
         this.renderRankingUI();
         if (ui.goHighscore) {
             ui.goHighscore.textContent = this.highScore.toLocaleString('pt-BR');
+        }
+        if (ui.titleHighscore) {
+            ui.titleHighscore.textContent = this.highScore.toLocaleString('pt-BR');
+        }
+        if (this.scene && typeof this.scene.syncAllHUD === 'function') {
+            this.scene.syncAllHUD();
         }
     },
 
