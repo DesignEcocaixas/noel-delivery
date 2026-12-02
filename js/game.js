@@ -416,11 +416,12 @@ const LASER_RECHARGE_MS = 30000;
 const CHIMNEY_TEX_W = 44;
 const CHIMNEY_TEX_H = 56;
 const STORAGE_HIGHSCORE_KEY = 'noel_delivery_highscore_v5';
+const STORAGE_PERSONAL_BEST_KEY = 'noel_delivery_personal_best_v1';
 
 const STORAGE_RANKING_KEY = 'noel_delivery_ranking_v1';
 const STORAGE_LAST_PLAYER_KEY = 'noel_delivery_last_player_v1';
 const STORAGE_SELECTED_CHAR_KEY = 'noel_delivery_selected_char_v1';
-const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v1';
+const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v2';
 const API_BASE_URL = 'https://api-noel.seteumdev.com.br';
 const RANKING_API_URL = `${API_BASE_URL}/api/ranking`;
 
@@ -584,8 +585,8 @@ function getPhaseInfo(totalDelivered) {
             timeStr: '18:00',
             inPhase: totalDelivered,
             goal: 8,
-            baseSpeed: 162,
-            spawnInterval: 2500,
+            baseSpeed: 165,
+            spawnInterval: 2300,
             maxEnemies: 2,
             allowDrones: false,
             allowIceBirds: false,
@@ -607,18 +608,18 @@ function getPhaseInfo(totalDelivered) {
             timeStr: '20:00',
             inPhase: totalDelivered - 8,
             goal: 10,
-            baseSpeed: 192,
-            spawnInterval: 1950,
-            maxEnemies: 3,
+            baseSpeed: 210,
+            spawnInterval: 1650,
+            maxEnemies: 4,
             allowDrones: true,
             allowIceBirds: false,
-            formationChance: 0,
+            formationChance: 0.30,
             tripleChance: 0,
             electricClouds: false,
             waveAmp: 24,
             multiplier: 1.2,
             vipChance: 0.24,
-            alertText: 'Cuidado: Drones Floco-de-Neve no céu!'
+            alertText: 'Mais rápido! Drones e formações duplas!'
         };
     }
     // Nível 3 (22:00 — Noite Natalina | Meta: 12 entregas)
@@ -630,18 +631,18 @@ function getPhaseInfo(totalDelivered) {
             timeStr: '22:00',
             inPhase: totalDelivered - 18,
             goal: 12,
-            baseSpeed: 222,
-            spawnInterval: 1550,
-            maxEnemies: 4,
+            baseSpeed: 255,
+            spawnInterval: 1250,
+            maxEnemies: 5,
             allowDrones: true,
             allowIceBirds: true,
-            formationChance: 0.36,
-            tripleChance: 0,
+            formationChance: 0.50,
+            tripleChance: 0.15,
             electricClouds: false,
-            waveAmp: 28,
-            multiplier: 1.4,
+            waveAmp: 30,
+            multiplier: 1.45,
             vipChance: 0.30,
-            alertText: 'Pássaros Gelados velozes e formações duplas!'
+            alertText: 'Velocidade alta, pássaros gelados e ondas triplas!'
         };
     }
     // Nível 4 (00:00 — Meia-Noite! | Meta: 15 entregas)
@@ -653,25 +654,25 @@ function getPhaseInfo(totalDelivered) {
             timeStr: '00:00',
             inPhase: totalDelivered - 30,
             goal: 15,
-            baseSpeed: 252,
-            spawnInterval: 1250,
-            maxEnemies: 5,
+            baseSpeed: 300,
+            spawnInterval: 950,
+            maxEnemies: 7,
             allowDrones: true,
             allowIceBirds: true,
-            formationChance: 0.50,
-            tripleChance: 0.16,
+            formationChance: 0.65,
+            tripleChance: 0.30,
             electricClouds: true,
-            waveAmp: 34,
-            multiplier: 1.65,
+            waveAmp: 36,
+            multiplier: 1.75,
             vipChance: 0.36,
-            alertText: 'Meia-Noite: Nuvens elétricas e escadinhas!'
+            alertText: 'Meia-Noite turbo: nuvens elétricas e céu lotado!'
         };
     }
     // Nível 5+ (00:00+ — Madrugada Infinita | Meta: 15 entregas por nível)
     const extra = totalDelivered - 45;
     const step = Math.floor(extra / 15);
     const levelNum = 5 + step;
-    const maxEn = Math.min(7, 5 + Math.floor((levelNum - 3) / 2));
+    const maxEn = Math.min(9, 7 + Math.floor((levelNum - 4) / 2));
     return {
         phase: levelNum,
         name: 'Madrugada Infinita',
@@ -679,18 +680,18 @@ function getPhaseInfo(totalDelivered) {
         timeStr: '00:00+',
         inPhase: extra % 15,
         goal: 15,
-        baseSpeed: Math.min(330, 266 + step * 16),
-        spawnInterval: Math.max(850, 1140 - step * 95),
+        baseSpeed: Math.min(410, 325 + step * 20),
+        spawnInterval: Math.max(600, 860 - step * 75),
         maxEnemies: maxEn,
         allowDrones: true,
         allowIceBirds: true,
-        formationChance: Math.min(0.76, 0.56 + step * 0.08),
-        tripleChance: Math.min(0.38, 0.20 + step * 0.06),
+        formationChance: Math.min(0.85, 0.72 + step * 0.05),
+        tripleChance: Math.min(0.55, 0.35 + step * 0.06),
         electricClouds: true,
-        waveAmp: Math.min(44, 36 + step * 2),
-        multiplier: Number((1.9 + step * 0.25).toFixed(2)),
-        vipChance: 0.40,
-        alertText: `Até ${maxEn} inimigos simultâneos na tela!`
+        waveAmp: Math.min(46, 38 + step * 2),
+        multiplier: Number((2.0 + step * 0.25).toFixed(2)),
+        vipChance: 0.42,
+        alertText: `Turbo máximo • até ${maxEn} inimigos simultâneos!`
     };
 }
 
@@ -858,6 +859,7 @@ const gameBridge = {
     activeFlyPointers: new Set(),
     bannerTimeout: null,
     highScore: 0,
+    personalBestScore: 0,
     ranking: [],
     currentPlayerName: '',
     selectedCharIndex: 0,
@@ -907,7 +909,15 @@ const gameBridge = {
         const topRankScore = this.ranking.length > 0 ? (this.ranking[0].score || 0) : 0;
         this.highScore = Math.max(legacyHigh, topRankScore);
 
-        // Carrega personagens já desbloqueados e sincroniza com o recorde atual
+        // Recorde estritamente local deste dispositivo (nunca contaminado pelo ranking global)
+        try {
+            const savedPersonal = parseInt(localStorage.getItem(STORAGE_PERSONAL_BEST_KEY) || '0', 10);
+            this.personalBestScore = Number.isFinite(savedPersonal) && savedPersonal > 0 ? savedPersonal : 0;
+        } catch (e) {
+            this.personalBestScore = 0;
+        }
+
+        // Carrega personagens já desbloqueados e sincroniza apenas com o recorde pessoal
         try {
             const rawUnlocks = localStorage.getItem(STORAGE_UNLOCKED_CHARS_KEY);
             const arr = rawUnlocks ? JSON.parse(rawUnlocks) : [];
@@ -915,7 +925,7 @@ const gameBridge = {
         } catch (e) {
             this.unlockedCharIds = new Set();
         }
-        this.checkScoreUnlocks(this.highScore, true);
+        this.checkScoreUnlocks(this.personalBestScore, true);
 
         // Se o personagem salvo/URL ainda estiver bloqueado, volta o foco para o Papai Noel
         if (!this.isCharacterUnlocked(this.getSelectedCharacter())) {
@@ -1195,7 +1205,7 @@ const gameBridge = {
             if (char.unlockScore > 0) {
                 ui.charLockDossier.classList.remove('hidden');
                 ui.charLockDossier.classList.toggle('is-unlocked', isUnlocked);
-                const best = this.highScore;
+                const best = this.personalBestScore;
                 const pct = isUnlocked ? 100 : Math.min(100, Math.round((best / char.unlockScore) * 100));
 
                 if (ui.dossierTitle) {
@@ -1430,6 +1440,13 @@ const gameBridge = {
         this.ranking.sort((a, b) => (b.score - a.score) || (b.pizzas - a.pizzas) || (a.updatedAt - b.updatedAt));
         this.ranking = this.ranking.slice(0, 10);
 
+        if (score > this.personalBestScore) {
+            this.personalBestScore = score;
+            try {
+                localStorage.setItem(STORAGE_PERSONAL_BEST_KEY, String(score));
+            } catch (e) { }
+        }
+
         if (score > this.highScore) {
             this.highScore = score;
             try {
@@ -1441,7 +1458,7 @@ const gameBridge = {
             localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(this.ranking));
         } catch (e) { }
 
-        this.checkScoreUnlocks(Math.max(score, this.highScore), false);
+        this.checkScoreUnlocks(score, false);
 
         this.renderRankingUI();
 
@@ -5339,7 +5356,7 @@ class NoelDeliveryScene extends Phaser.Scene {
         this.score += gained;
 
         this.targetSkyProgress = getTargetSkyProgress(this.pizzasDelivered);
-        this.scrollSpeed = Math.min(335, phaseInfo.baseSpeed + phaseInfo.inPhase * 1.6);
+        this.scrollSpeed = Math.min(420, phaseInfo.baseSpeed + phaseInfo.inPhase * 2.2);
 
         soundFX.playDelivery(this.combo, chimney.isVip);
         this.confettiEmitter.explode(chimney.isVip ? 26 : 16, chimney.x, mouthY);
@@ -5370,6 +5387,9 @@ class NoelDeliveryScene extends Phaser.Scene {
             this.ammo = Math.min(MAX_AMMO, this.ammo + 2);
             const bonusAdded = this.ammo - beforeAmmo;
             if (bonusAdded === 0) this.score += 100;
+
+            // Encurta o timer imediatamente para o novo ritmo de inimigos entrar logo após a virada de horário
+            this.obstacleTimer = Math.min(this.obstacleTimer, 550);
 
             soundFX.playPhaseUp();
             this.goldBurstEmitter.explode(28, this.santa.x + 10, this.santa.y);
