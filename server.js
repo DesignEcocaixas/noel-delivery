@@ -124,6 +124,35 @@ app.get('/api/ranking', async (req, res) => {
     }
 });
 
+// Consulta a melhor pontuação de um jogador específico no banco para desbloqueio de personagens
+app.get('/api/ranking/player', async (req, res) => {
+    try {
+        const raw = String(req.query.key || req.query.name || '').trim().slice(0, 16);
+        const playerKey = raw.toLocaleLowerCase('pt-BR');
+
+        if (!playerKey) {
+            return res.json({ ok: true, key: '', score: 0 });
+        }
+
+        // Ajuste "pool" para o nome da sua conexão/pool MySQL caso use "db" ou "connection"
+        const [rows] = await pool.query(
+            'SELECT COALESCE(MAX(score), 0) AS score, MAX(player_name) AS name FROM ranking WHERE player_key = ?',
+            [playerKey]
+        );
+
+        const row = rows && rows[0] ? rows[0] : null;
+        return res.json({
+            ok: true,
+            key: playerKey,
+            name: (row && row.name) || raw,
+            score: Number(row && row.score) || 0
+        });
+    } catch (err) {
+        console.error('Erro em GET /api/ranking/player:', err);
+        return res.status(500).json({ ok: false, error: 'Erro ao consultar pontuação do jogador' });
+    }
+});
+
 app.post('/api/ranking', async (req, res) => {
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     if (!checkRateLimit(String(ip))) {

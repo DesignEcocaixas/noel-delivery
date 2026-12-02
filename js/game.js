@@ -424,6 +424,7 @@ const STORAGE_SELECTED_CHAR_KEY = 'noel_delivery_selected_char_v1';
 const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v3';
 const API_BASE_URL = 'https://api-noel.seteumdev.com.br';
 const RANKING_API_URL = `${API_BASE_URL}/api/ranking`;
+const PLAYER_SCORE_API_URL = `${API_BASE_URL}/api/ranking/player`;
 
 const DEFAULT_CHARACTER = {
     id: 'santa_default',
@@ -859,7 +860,9 @@ const gameBridge = {
     activeFlyPointers: new Set(),
     bannerTimeout: null,
     highScore: 0,
-    personalBestScore: 0,
+    playerDbScore: 0,
+    isLoadingPlayerScore: false,
+    playerScoreReqToken: 0,
     ranking: [],
     currentPlayerName: '',
     selectedCharIndex: 0,
@@ -909,34 +912,23 @@ const gameBridge = {
         const topRankScore = this.ranking.length > 0 ? (this.ranking[0].score || 0) : 0;
         this.highScore = Math.max(legacyHigh, topRankScore);
 
-        // Recorde estritamente local deste dispositivo (nunca contaminado pelo ranking global)
-        try {
-            const savedPersonal = parseInt(localStorage.getItem(STORAGE_PERSONAL_BEST_KEY) || '0', 10);
-            this.personalBestScore = Number.isFinite(savedPersonal) && savedPersonal > 0 ? savedPersonal : 0;
-        } catch (e) {
-            this.personalBestScore = 0;
-        }
+        // Desbloqueio agora depende estritamente da pontuação do jogador no banco de dados
+        this.playerDbScore = 0;
+        this.unlockedCharIds = new Set();
 
-        // Carrega personagens já desbloqueados e sincroniza apenas com o recorde pessoal
-        try {
-            const rawUnlocks = localStorage.getItem(STORAGE_UNLOCKED_CHARS_KEY);
-            const arr = rawUnlocks ? JSON.parse(rawUnlocks) : [];
-            this.unlockedCharIds = new Set(Array.isArray(arr) ? arr : []);
-        } catch (e) {
-            this.unlockedCharIds = new Set();
-        }
-        this.checkScoreUnlocks(this.personalBestScore, true);
-
-        // Se o personagem salvo/URL ainda estiver bloqueado, volta o foco para o Papai Noel
+        // Se o personagem salvo/URL exigir desbloqueio, inicia focado no Papai Noel até validar no DB
         if (!this.isCharacterUnlocked(this.getSelectedCharacter())) {
             this.selectedCharIndex = 0;
         }
 
         this.renderRankingUI();
         this.renderCharacterSlider();
-        this.fetchRankingFromServer();
         this.fetchRankingFromServer(true);
         this.initRealtimeRanking();
+
+        if (this.currentPlayerName) {
+            this.loadPlayerProgressFromServer(this.currentPlayerName);
+        }
     },
 
     applyServerRankingData(data, fromRealtime = false) {
@@ -1058,37 +1050,82 @@ const gameBridge = {
 
     isCharacterUnlocked(char) {
         if (!char || !char.unlockScore) return true;
-        return this.unlockedCharIds.has(char.id);
+        return this.playerDbScore >= char.unlockScore || this.unlockedCharIds.has(char.id);
     },
 
-    saveUnlockedChars() {
+    /** Recalcula os desbloqueios do jogador atual com base na pontuação retornada pelo DB */
+    applyPlayerDbScore(score) {
+        const cleanScore = Number.isFinite(Number(score)) && Number(score) > 0 ? Number(score) : 0;
+        this.playerDbScore = cleanScore;
+        this.unlockedCharIds = new Set();
+
+        CHARACTER_CATALOG.forEach((char) => {
+            if (char.unlockScore > 0 && cleanScore >= char.unlockScore) {
+                this.unlockedCharIds.add(char.id);
+            }
+        });
+
+        this.renderCharacterSlider();
+        if (ui.charModalOverlay && !ui.charModalOverlay.classList.contains('hidden')) {
+            this.renderCharacterGrid(ui.charSearchInput ? ui.charSearchInput.value : '');
+        }
+    },
+
+    /** Consulta no banco de dados a maior pontuação do jogador informado */
+    async loadPlayerProgressFromServer(playerName) {
+        const cleanName = (playerName || '').trim().slice(0, 16);
+        const key = cleanName.toLocaleLowerCase('pt-BR');
+        const reqToken = ++this.playerScoreReqToken;
+
+        // Reseta imediatamente o estado do jogador anterior enquanto consulta o DB
+        this.isLoadingPlayerScore = Boolean(key);
+        this.applyPlayerDbScore(0);
+
+        if (!key) {
+            this.isLoadingPlayerScore = false;
+            this.renderCharacterSlider();
+            return;
+        }
+
         try {
-            localStorage.setItem(
-                STORAGE_UNLOCKED_CHARS_KEY,
-                JSON.stringify(Array.from(this.unlockedCharIds))
-            );
-        } catch (e) { }
+            const res = await fetch(`${PLAYER_SCORE_API_URL}?key=${encodeURIComponent(key)}`, {
+                cache: 'no-store'
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (reqToken !== this.playerScoreReqToken) return;
+
+            this.isLoadingPlayerScore = false;
+            this.applyPlayerDbScore(data && data.ok ? data.score : 0);
+        } catch (e) {
+            if (reqToken !== this.playerScoreReqToken) return;
+            // Fallback offline: verifica se o jogador já aparece no ranking carregado em memória
+            const cached = this.ranking.find((r) => r.key === key);
+            this.isLoadingPlayerScore = false;
+            this.applyPlayerDbScore(cached ? cached.score : 0);
+        }
     },
 
-    /** Verifica se a pontuação atingiu a meta de algum personagem bloqueado */
+    /** Verifica desbloqueio em tempo real durante a partida (e persiste no DB no Game Over) */
     checkScoreUnlocks(score, silent = false) {
         const newlyUnlocked = [];
         CHARACTER_CATALOG.forEach((char) => {
             if (
                 char.unlockScore > 0 &&
                 score >= char.unlockScore &&
-                !this.unlockedCharIds.has(char.id)
+                !this.isCharacterUnlocked(char)
             ) {
                 this.unlockedCharIds.add(char.id);
                 newlyUnlocked.push(char);
             }
         });
 
-        if (newlyUnlocked.length > 0) {
-            this.saveUnlockedChars();
-            if (!silent) {
-                this.renderCharacterSlider();
-            }
+        if (score > this.playerDbScore) {
+            this.playerDbScore = score;
+        }
+
+        if (newlyUnlocked.length > 0 && !silent) {
+            this.renderCharacterSlider();
         }
         return newlyUnlocked;
     },
@@ -1166,7 +1203,7 @@ const gameBridge = {
         if (ui.titleOverlay) ui.titleOverlay.classList.add('hidden');
         if (ui.nameModalOverlay) ui.nameModalOverlay.classList.add('hidden');
         if (ui.charSelectOverlay) ui.charSelectOverlay.classList.remove('hidden');
-        this.renderCharacterSlider();
+        this.loadPlayerProgressFromServer(playerName);
     },
 
     openGuideModal() {
@@ -1205,16 +1242,20 @@ const gameBridge = {
             if (char.unlockScore > 0) {
                 ui.charLockDossier.classList.remove('hidden');
                 ui.charLockDossier.classList.toggle('is-unlocked', isUnlocked);
-                const best = this.personalBestScore;
+                const best = this.playerDbScore;
                 const pct = isUnlocked ? 100 : Math.min(100, Math.round((best / char.unlockScore) * 100));
 
                 if (ui.dossierTitle) {
                     ui.dossierTitle.textContent = char.unlockTitle || '🔒 Personagem Secreto';
                 }
                 if (ui.dossierStatus) {
-                    ui.dossierStatus.textContent = isUnlocked
-                        ? '🔓 DESBLOQUEADO!'
-                        : `🔒 1 partida: ${best.toLocaleString('pt-BR')} / ${char.unlockScore.toLocaleString('pt-BR')}`;
+                    if (this.isLoadingPlayerScore) {
+                        ui.dossierStatus.textContent = '⏳ Verificando recorde...';
+                    } else {
+                        ui.dossierStatus.textContent = isUnlocked
+                            ? '🔓 DESBLOQUEADO!'
+                            : `🔒 Recorde: ${best.toLocaleString('pt-BR')} / ${char.unlockScore.toLocaleString('pt-BR')}`;
+                    }
                 }
                 if (ui.dossierBarFill) {
                     ui.dossierBarFill.style.width = `${pct}%`;
@@ -1440,11 +1481,8 @@ const gameBridge = {
         this.ranking.sort((a, b) => (b.score - a.score) || (b.pizzas - a.pizzas) || (a.updatedAt - b.updatedAt));
         this.ranking = this.ranking.slice(0, 10);
 
-        if (score > this.personalBestScore) {
-            this.personalBestScore = score;
-            try {
-                localStorage.setItem(STORAGE_PERSONAL_BEST_KEY, String(score));
-            } catch (e) { }
+        if (score > this.playerDbScore) {
+            this.playerDbScore = score;
         }
 
         if (score > this.highScore) {
