@@ -421,7 +421,7 @@ const STORAGE_PERSONAL_BEST_KEY = 'noel_delivery_personal_best_v1';
 const STORAGE_RANKING_KEY = 'noel_delivery_ranking_v1';
 const STORAGE_LAST_PLAYER_KEY = 'noel_delivery_last_player_v1';
 const STORAGE_SELECTED_CHAR_KEY = 'noel_delivery_selected_char_v1';
-const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v2';
+const STORAGE_UNLOCKED_CHARS_KEY = 'noel_delivery_unlocked_chars_v3';
 const API_BASE_URL = 'https://api-noel.seteumdev.com.br';
 const RANKING_API_URL = `${API_BASE_URL}/api/ranking`;
 
