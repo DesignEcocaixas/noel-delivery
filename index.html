@@ -132,30 +132,27 @@
 
                     <button id="btn-open-name" class="primary-btn pulse-start-btn" type="button">TOQUE PARA INICIAR</button>
 
-                    <!-- Como jogar recolhível -->
-                    <details class="guide-details">
-                        <summary>❓ Como Jogar</summary>
-                        <div class="guide-box">
-                            <div class="guide-row">
-                                <span class="guide-badge fly">VOAR</span>
-                                <span><strong>Segure</strong> para subir e desviar de nuvens, drones, pássaros gelados e pinheiros.</span>
-                            </div>
-                            <div class="guide-row">
-                                <span class="guide-badge pizza">LANÇAR</span>
-                                <span><strong>Toque</strong> para acertar as chaminés (estoque máx. <strong>10</strong>).</span>
-                            </div>
-                            <div class="guide-row">
-                                <span class="guide-badge pack">PACOTES</span>
-                                <span>Pegue <strong>pacotes de paraquedas</strong> no céu para ganhar <strong>+4 pizzas</strong>!</span>
-                            </div>
-                            <div class="guide-row">
-                                <span class="guide-badge clock">18h → 00h</span>
-                                <span>Suba de nível enquanto pontos turísticos da Bahia passam ao fundo!</span>
-                            </div>
-                        </div>
-                    </details>
+                    <!-- Botão que abre o modal de instruções -->
+                    <button id="btn-open-guide" class="guide-open-btn" type="button">❓ Como Jogar</button>
 
-                    <div class="desktop-hint">Teclado: <strong>Espaço / ↑ / W</strong> (Voar) • <strong>Enter / → / F / E</strong> (Lançar)</div>
+                    <!-- Créditos 71dev + Instagram -->
+                    <div class="dev-credit">
+                        <span>Desenvolvido por <strong>71dev</strong></span>
+                        <a
+                            href="https://instagram.com/71dev_"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="dev-insta-link"
+                            aria-label="Instagram @71dev_"
+                        >
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                            </svg>
+                            <span>@71dev_</span>
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -328,8 +325,46 @@
                     <div id="char-grid-list" class="char-grid-list"></div>
                 </div>
             </div>
+
+            <!-- MODAL COMO JOGAR -->
+            <div id="guide-modal-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+                <div class="modal-card guide-modal-card">
+                    <div class="char-modal-header">
+                        <div>
+                            <div id="guide-modal-title" class="char-modal-title">❓ Como Jogar</div>
+                            <div class="char-modal-sub">Regras rápidas para entregar todas as pizzas</div>
+                        </div>
+                        <button id="btn-guide-modal-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+                    </div>
+
+                    <div class="guide-box">
+                        <div class="guide-row">
+                            <span class="guide-badge fly">VOAR</span>
+                            <span><strong>Segure</strong> para subir e desviar de casas, nuvens, drones, pássaros gelados e pinheiros.</span>
+                        </div>
+                        <div class="guide-row">
+                            <span class="guide-badge pizza">LANÇAR</span>
+                            <span><strong>Toque</strong> para acertar as chaminés (estoque máx. <strong>10</strong>).</span>
+                        </div>
+                        <div class="guide-row">
+                            <span class="guide-badge pack">PACOTES</span>
+                            <span>Pegue <strong>pacotes de paraquedas</strong> no céu para ganhar <strong>+4 pizzas</strong>!</span>
+                        </div>
+                        <div class="guide-row">
+                            <span class="guide-badge clock">18h → 00h</span>
+                            <span>Suba de nível enquanto pontos turísticos da Bahia passam ao fundo!</span>
+                        </div>
+                    </div>
+
+                    <div class="desktop-hint">Teclado: <strong>Espaço / ↑ / W</strong> (Voar) • <strong>Enter / → / F / E</strong> (Lançar)</div>
+
+                    <button id="btn-guide-modal-ok" class="primary-btn" type="button">ENTENDI!</button>
+                </div>
+            </div>
         </div>
+        
         <!-- Barra de Controles de Polegar (Multitouch Real) -->
+        
         <div id="controls-bar">
             <button id="btn-fly" class="thumb-btn" type="button" aria-label="Segurar para voar">
                 <span class="btn-main">

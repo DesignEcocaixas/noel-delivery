@@ -1048,27 +1048,86 @@ body {
     padding: 6px 4px;
 }
 
-/* Guia "Como Jogar" recolhível */
-.guide-details {
-    text-align: left;
-}
-
-.guide-details summary {
-    list-style: none;
-    cursor: pointer;
+/* Botão & Modal "Como Jogar" + Créditos 71dev */
+.guide-open-btn {
+    align-self: center;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    background: rgba(30, 58, 138, 0.34);
+    color: #bfdbfe;
+    font-family: 'Inter', sans-serif;
     font-size: 12px;
     font-weight: 700;
-    color: #93c5fd;
-    text-align: center;
-    padding: 4px 0;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.guide-details summary::-webkit-details-marker {
-    display: none;
+.guide-open-btn:hover {
+    background: rgba(30, 58, 138, 0.55);
+    border-color: rgba(147, 197, 253, 0.6);
 }
 
-.guide-details[open] .guide-box {
-    margin-top: 6px;
+.guide-open-btn:active {
+    transform: scale(0.95);
+}
+
+.dev-credit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.dev-credit strong {
+    color: #f8fafc;
+    font-weight: 800;
+}
+
+.dev-insta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dev-insta-link:hover {
+    background: rgba(225, 48, 108, 0.2);
+    border-color: rgba(244, 114, 182, 0.55);
+    color: #ffffff;
+}
+
+.dev-insta-link:active {
+    transform: scale(0.95);
+}
+
+#guide-modal-overlay {
+    z-index: 46;
+}
+
+.guide-modal-card {
+    max-width: 365px;
+    gap: 12px;
+    padding: 16px 15px;
+}
+
+.guide-modal-card .primary-btn {
+    padding: 12px 18px;
+    font-size: 17px;
 }
 
 /* ==================== SPLASH SCREEN (INTRO) ==================== */

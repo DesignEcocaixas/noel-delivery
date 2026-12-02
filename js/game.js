@@ -561,6 +561,13 @@ const LANDMARK_DEFS = [
         lightsKey: 'landmark_tomba_lights',
         label: "Caixa d'Água do Tomba • Feira",
         hasBeacon: true
+    },
+    {
+        key: 'landmark_polo',
+        lightsKey: 'landmark_polo_lights',
+        label: 'Polo de Camaçari • 100% Seguro 👷',
+        hasBeacon: false,
+        hasPoloEffects: true
     }
 ];
 
@@ -838,7 +845,11 @@ const ui = {
     countdownNumber: document.getElementById('countdown-number'),
     countdownSub: document.getElementById('countdown-sub'),
     titleRankingBox: document.getElementById('title-ranking-box'),
-    goRankingBox: document.getElementById('go-ranking-box')
+    goRankingBox: document.getElementById('go-ranking-box'),
+    btnOpenGuide: document.getElementById('btn-open-guide'),
+    guideModalOverlay: document.getElementById('guide-modal-overlay'),
+    btnGuideModalClose: document.getElementById('btn-guide-modal-close'),
+    btnGuideModalOk: document.getElementById('btn-guide-modal-ok')
 };
 
 const gameBridge = {
@@ -1148,11 +1159,20 @@ const gameBridge = {
         this.renderCharacterSlider();
     },
 
+    openGuideModal() {
+        if (ui.guideModalOverlay) ui.guideModalOverlay.classList.remove('hidden');
+    },
+
+    closeGuideModal() {
+        if (ui.guideModalOverlay) ui.guideModalOverlay.classList.add('hidden');
+    },
+
     backToTitleFromFlow() {
         if (ui.playerNameInput) ui.playerNameInput.blur();
         if (ui.nameModalOverlay) ui.nameModalOverlay.classList.add('hidden');
         if (ui.charSelectOverlay) ui.charSelectOverlay.classList.add('hidden');
         if (ui.charModalOverlay) ui.charModalOverlay.classList.add('hidden');
+        if (ui.guideModalOverlay) ui.guideModalOverlay.classList.add('hidden');
         if (ui.titleOverlay) ui.titleOverlay.classList.remove('hidden');
         this.renderRankingUI();
     },
@@ -1714,9 +1734,47 @@ if (ui.btnOpenName) {
     ui.btnOpenName.addEventListener('click', () => {
         soundFX.unlock();
         soundFX.playClick();
+        gameBridge.closeGuideModal();
         gameBridge.openNameModal();
     });
 }
+
+if (ui.btnOpenGuide) {
+    ui.btnOpenGuide.addEventListener('click', () => {
+        soundFX.unlock();
+        soundFX.playClick();
+        gameBridge.openGuideModal();
+    });
+}
+if (ui.btnGuideModalClose) {
+    ui.btnGuideModalClose.addEventListener('click', () => {
+        soundFX.unlock();
+        soundFX.playClick();
+        gameBridge.closeGuideModal();
+    });
+}
+if (ui.btnGuideModalOk) {
+    ui.btnGuideModalOk.addEventListener('click', () => {
+        soundFX.unlock();
+        soundFX.playClick();
+        gameBridge.closeGuideModal();
+    });
+}
+if (ui.guideModalOverlay) {
+    ui.guideModalOverlay.addEventListener('click', (e) => {
+        if (e.target === ui.guideModalOverlay) {
+            soundFX.unlock();
+            soundFX.playClick();
+            gameBridge.closeGuideModal();
+        }
+    });
+}
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.guideModalOverlay && !ui.guideModalOverlay.classList.contains('hidden')) {
+        gameBridge.closeGuideModal();
+    }
+});
+
 if (ui.btnNameBack) {
     ui.btnNameBack.addEventListener('click', () => {
         soundFX.unlock();
@@ -2988,6 +3046,252 @@ function generateProceduralTextures(scene) {
         gl.destroy();
     }
 
+    // 6.6) Polo Industrial de Camaçari + Chama + Alien na Válvula (`landmark_polo`: 246 x 240)
+    if (!scene.textures.exists('landmark_polo')) {
+        const w = 246, h = 240;
+        const g = scene.make.graphics({ x: 0, y: 0, add: false });
+
+        // Base de concreto industrial
+        g.fillStyle(0x334155, 1);
+        g.fillRoundedRect(8, h - 16, w - 16, 16, 4);
+        g.fillStyle(0x475569, 1);
+        g.fillRect(14, h - 19, w - 28, 5);
+
+        // Tubulações conectando tanques, galpão e tocha
+        g.lineStyle(5, 0x64748b, 1);
+        g.lineBetween(46, 206, 204, 206);
+        g.lineBetween(120, 162, 204, 162);
+        g.lineStyle(2, 0x94a3b8, 0.85);
+        g.lineBetween(46, 204, 204, 204);
+
+        // Esferas petroquímicas (tanques esféricos clássicos do Polo)
+        const drawSphereTank = (sx, sy, r) => {
+            g.lineStyle(3.2, 0x475569, 1);
+            g.lineBetween(sx - r * 0.65, sy + r * 0.45, sx - r * 0.72, h - 14);
+            g.lineBetween(sx, sy + r * 0.75, sx, h - 14);
+            g.lineBetween(sx + r * 0.65, sy + r * 0.45, sx + r * 0.72, h - 14);
+
+            g.fillStyle(0xcbd5e1, 1);
+            g.fillCircle(sx, sy, r);
+            g.fillStyle(0xf1f5f9, 0.9);
+            g.fillCircle(sx - r * 0.25, sy - r * 0.25, r * 0.45);
+            g.lineStyle(1.8, 0x64748b, 0.7);
+            g.strokeCircle(sx, sy, r);
+            // Faixa azul industrial na esfera
+            g.fillStyle(0x0284c7, 0.85);
+            g.fillRect(sx - r + 2, sy - 2, (r - 2) * 2, 4);
+        };
+        drawSphereTank(44, 194, 22);
+        drawSphereTank(88, 200, 17);
+
+        // Galpão industrial central
+        g.fillStyle(0x475569, 1);
+        g.fillRect(104, 174, 72, 50);
+        g.fillStyle(0x334155, 1);
+        g.fillRect(156, 174, 20, 50);
+        // Faixa de alerta zebrada (amarelo/preto) na base do galpão
+        g.fillStyle(0xfacc15, 1);
+        g.fillRect(104, 217, 72, 6);
+        g.fillStyle(0x0f172a, 1);
+        for (let zx = 106; zx < 174; zx += 12) {
+            g.fillRect(zx, 217, 6, 6);
+        }
+
+        // Torre de destilação esquerda
+        g.fillStyle(0x94a3b8, 1);
+        g.fillRoundedRect(108, 82, 22, 94, { tl: 10, tr: 10, bl: 0, br: 0 });
+        g.fillStyle(0xe2e8f0, 0.75);
+        g.fillRect(112, 86, 6, 88);
+        // Plataformas metálicas na torre
+        g.fillStyle(0x334155, 1);
+        for (let py = 104; py <= 158; py += 18) {
+            g.fillRect(104, py, 30, 3.5);
+        }
+
+        // Válvula / duto largo de onde o alien sai (topo em y = 132, centro x = 157)
+        g.fillStyle(0x64748b, 1);
+        g.fillRect(144, 134, 26, 44);
+        g.fillStyle(0x94a3b8, 0.85);
+        g.fillRect(147, 134, 8, 44);
+        // Borda / flange metálica da boca da válvula
+        g.fillStyle(0x334155, 1);
+        g.fillRoundedRect(140, 131, 34, 7, 2.5);
+        // Volante vermelho de válvula na lateral
+        g.lineStyle(2.4, 0xef4444, 1);
+        g.strokeCircle(173, 152, 6);
+        g.lineBetween(167, 152, 179, 152);
+        g.lineBetween(173, 146, 173, 158);
+        // Brilho verde discreto na abertura
+        g.fillStyle(0x22c55e, 0.55);
+        g.fillRect(146, 133, 22, 3);
+
+        // Torre da válvula de queima (Flare Stack) à direita (centro x = 204, bico em y = 80)
+        g.fillStyle(0x64748b, 1);
+        g.beginPath();
+        g.moveTo(195, h - 16);
+        g.lineTo(199, 82);
+        g.lineTo(209, 82);
+        g.lineTo(213, h - 16);
+        g.closePath();
+        g.fillPath();
+        // Listras de aviação vermelho/branco no topo da chaminé da tocha
+        g.fillStyle(0xef4444, 1);
+        g.fillRect(199, 88, 10, 9);
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRect(199, 97, 10, 9);
+        g.fillStyle(0xef4444, 1);
+        g.fillRect(198, 106, 12, 9);
+        // Estrutura treliçada ao redor da torre da tocha
+        g.lineStyle(1.6, 0x334155, 0.85);
+        for (let ty = 122; ty < h - 22; ty += 18) {
+            g.lineBetween(195, ty, 213, ty + 14);
+            g.lineBetween(213, ty, 195, ty + 14);
+        }
+        // Bico e válvula do flare
+        g.fillStyle(0x1e293b, 1);
+        g.fillRoundedRect(195, 78, 18, 7, 2);
+        g.lineStyle(2.2, 0xfacc15, 1);
+        g.strokeCircle(216, 118, 5);
+
+        g.generateTexture('landmark_polo', w, h);
+        g.destroy();
+
+        // Camada noturna de luzes industriais + brilho verde na válvula do alien
+        const gl = scene.make.graphics({ x: 0, y: 0, add: false });
+        // Janelas da sala de controle no galpão
+        [114, 128, 142].forEach((wx) => {
+            gl.fillStyle(0xfef08a, 0.35);
+            gl.fillRect(wx - 2, 188, 12, 10);
+            gl.fillStyle(0xfde047, 0.95);
+            gl.fillRect(wx, 190, 8, 6);
+        });
+        // Luzes de sinalização na torre de destilação e esferas
+        [
+            { x: 119, y: 82, c: 0xef4444 },
+            { x: 106, y: 122, c: 0xfacc15 },
+            { x: 132, y: 140, c: 0xfacc15 },
+            { x: 44, y: 173, c: 0x38bdf8 },
+            { x: 88, y: 184, c: 0x38bdf8 }
+        ].forEach((pt) => {
+            gl.fillStyle(pt.c, 0.38);
+            gl.fillCircle(pt.x, pt.y, 6);
+            gl.fillStyle(pt.c, 1);
+            gl.fillCircle(pt.x, pt.y, 2.4);
+        });
+        // Vazamento luminoso verde suspeito na boca da válvula do alien
+        gl.fillStyle(0x4ade80, 0.42);
+        gl.fillEllipse(157, 132, 34, 12);
+        gl.fillStyle(0x86efac, 0.95);
+        gl.fillRect(145, 131, 24, 3);
+
+        gl.generateTexture('landmark_polo_lights', w, h);
+        gl.destroy();
+    }
+
+    // Chama grande do flare do Polo (`polo_flame`: 64 x 92)
+    if (!scene.textures.exists('polo_flame')) {
+        const g = scene.make.graphics({ x: 0, y: 0, add: false });
+        // Halo avermelhado
+        g.fillStyle(0xef4444, 0.28);
+        g.fillEllipse(32, 54, 58, 72);
+        // Pluma externa vermelho-alaranjada
+        g.fillStyle(0xf97316, 0.95);
+        g.fillEllipse(32, 62, 36, 48);
+        g.fillTriangle(14, 56, 50, 56, 28, 6);
+        g.fillTriangle(20, 62, 48, 52, 44, 18);
+        // Núcleo dourado
+        g.fillStyle(0xfacc15, 0.98);
+        g.fillEllipse(32, 66, 24, 34);
+        g.fillTriangle(20, 64, 44, 64, 30, 22);
+        // Miolo branco-amarelado super quente
+        g.fillStyle(0xfef9c3, 1);
+        g.fillEllipse(32, 72, 13, 20);
+        g.fillTriangle(26, 72, 38, 72, 31, 42);
+        // Fagulhas subindo
+        g.fillStyle(0xfde047, 0.95);
+        g.fillCircle(20, 22, 2.2);
+        g.fillCircle(44, 14, 1.8);
+        g.fillCircle(36, 6, 1.6);
+
+        g.generateTexture('polo_flame', 64, 92);
+        g.destroy();
+    }
+
+    // Trabalhador do Polo com farda laranja e EPIs subindo pelo duto (`polo_worker`: 48 x 52)
+    if (!scene.textures.exists('polo_worker')) {
+        const g = scene.make.graphics({ x: 0, y: 0, add: false });
+
+        // Braço esquerdo (manga laranja + luva de EPI)
+        g.lineStyle(5, 0xea580c, 1);
+        g.lineBetween(14, 36, 9, 46);
+        g.fillStyle(0x1e293b, 1);
+        g.fillCircle(9, 47, 3.2);
+
+        // Braço direito erguido dando joinha com luva de EPI
+        g.lineStyle(5, 0xf97316, 1);
+        g.lineBetween(33, 36, 40, 27);
+        g.fillStyle(0x1e293b, 1);
+        g.fillCircle(41, 25, 3.5);
+        // Polegar para cima (joinha)
+        g.lineStyle(2.2, 0xfacc15, 1);
+        g.lineBetween(41, 24, 41, 19);
+
+        // Torso com farda laranja industrial (macacão RF)
+        g.fillStyle(0xf97316, 1);
+        g.fillRoundedRect(13, 30, 22, 21, 5);
+        g.fillStyle(0xea580c, 0.7);
+        g.fillRect(28, 31, 7, 19);
+
+        // Faixas refletivas de alta visibilidade (amarelo-limão + prata)
+        g.fillStyle(0xfef08a, 1);
+        g.fillRect(13, 41, 22, 3.5);
+        g.fillRect(16, 31, 3, 19);
+        g.fillRect(29, 31, 3, 19);
+        g.fillStyle(0xf8fafc, 0.9);
+        g.fillRect(13, 42, 22, 1.4);
+
+        // Pescoço e cabeça
+        g.fillStyle(0xd99b66, 1);
+        g.fillRect(21, 26, 6, 5);
+        g.fillCircle(24, 20, 8.5);
+
+        // Abafador auricular (protetor de ouvido EPI)
+        g.fillStyle(0xef4444, 1);
+        g.fillRoundedRect(13.5, 16, 3.5, 7, 1.5);
+        g.fillRoundedRect(31, 16, 3.5, 7, 1.5);
+        g.lineStyle(1.4, 0x1e293b, 1);
+        g.strokeRoundedRect(13.5, 16, 3.5, 7, 1.5);
+        g.strokeRoundedRect(31, 16, 3.5, 7, 1.5);
+
+        // Óculos de proteção (EPI)
+        g.fillStyle(0x0f172a, 1);
+        g.fillRoundedRect(16.5, 16.5, 15, 5.5, 2);
+        g.fillStyle(0x38bdf8, 0.92);
+        g.fillRect(17.8, 17.5, 5.4, 3.5);
+        g.fillRect(24.8, 17.5, 5.4, 3.5);
+        g.fillStyle(0xffffff, 0.8);
+        g.fillRect(18.5, 18, 2, 1.2);
+        g.fillRect(25.5, 18, 2, 1.2);
+
+        // Máscara respiratória (respirador EPI)
+        g.fillStyle(0xe2e8f0, 1);
+        g.fillRoundedRect(19, 22.5, 10, 5.5, 2.5);
+        g.fillStyle(0x334155, 1);
+        g.fillCircle(24, 25.3, 2);
+
+        // Capacete de segurança amarelo com aba e reforço superior
+        g.fillStyle(0xfacc15, 1);
+        g.slice(24, 15.5, 10.2, Math.PI, 0, false);
+        g.fillPath();
+        g.fillStyle(0xfef08a, 0.95);
+        g.fillRoundedRect(21.5, 5.5, 5, 7, 2);
+        g.fillStyle(0xeab308, 1);
+        g.fillRoundedRect(12.5, 14, 23, 3, 1.5);
+
+        g.generateTexture('polo_worker', 48, 52);
+        g.destroy();
+    }
+
     // --- 7. INIMIGOS / OBSTÁCULOS ---
 
     // 7.1) Nuvem de Tempestade (`obstacle_cloud`: 84 x 66)
@@ -3147,32 +3451,234 @@ function generateProceduralTextures(scene) {
         g.destroy();
     }
 
+    // Horizonte distante: Cidade Industrial & Prédios de Camaçari (`bg_mountains`: 420 x 210)
     if (!scene.textures.exists('bg_mountains')) {
         const w = 420, h = 210;
         const g = scene.make.graphics({ x: 0, y: 0, add: false });
         g.fillStyle(0xffffff, 1);
-        g.fillTriangle(-20, h, 85, 58, 195, h);
-        g.fillTriangle(110, h, 235, 34, 360, h);
-        g.fillTriangle(265, h, 375, 66, 470, h);
+
+        // Base contínua do horizonte urbano
+        g.fillRect(0, h - 42, w, 42);
+
+        // 1) Prédio residencial com caixa d'água e antena
+        g.fillRect(8, 92, 42, h - 92);
+        g.fillRect(20, 82, 16, 10);
+        g.fillRect(41, 66, 2, 26);
+
+        // 2) Galpão industrial com telhado dente-de-serra + chaminé alta
+        g.fillRect(54, 126, 62, h - 126);
+        g.fillTriangle(54, 126, 54, 111, 75, 126);
+        g.fillTriangle(75, 126, 75, 111, 96, 126);
+        g.fillTriangle(96, 126, 96, 111, 116, 126);
+        g.fillRect(97, 58, 9, 68);
+        g.fillRect(95, 58, 13, 4);
+
+        // 3) Silos petroquímicos gêmeos com passarela
+        g.fillRoundedRect(121, 102, 17, h - 102, { tl: 8, tr: 8, bl: 0, br: 0 });
+        g.fillRoundedRect(141, 108, 17, h - 108, { tl: 8, tr: 8, bl: 0, br: 0 });
+        g.fillRect(136, 120, 8, 4);
+
+        // 4) Edifício central mais alto com topo escalonado e torre de rádio
+        g.fillRect(166, 70, 52, h - 70);
+        g.fillRect(176, 58, 32, 12);
+        g.fillRect(191, 36, 2.5, 22);
+
+        // 5) Prédio médio urbano
+        g.fillRect(222, 100, 38, h - 100);
+        g.fillRect(228, 94, 24, 6);
+
+        // 6) Complexo fabril com chaminés duplas e esfera/reservatório industrial
+        g.fillRect(266, 122, 58, h - 122);
+        g.fillRect(274, 64, 8, 58);
+        g.fillRect(288, 78, 7, 44);
+        g.fillCircle(312, 104, 10);
+        g.fillRect(306, 110, 3, 14);
+        g.fillRect(315, 110, 3, 14);
+
+        // 7) Edifício moderno à direita
+        g.fillRect(330, 84, 44, h - 84);
+        g.fillRect(338, 76, 28, 8);
+
+        // 8) Bloco comercial/industrial fechando o loop sem emenda
+        g.fillRect(378, 112, 36, h - 112);
+        g.fillRect(386, 105, 18, 7);
+
         g.generateTexture('bg_mountains', w, h);
         g.destroy();
+
+        // Camada noturna do horizonte distante (janelas + sinalizadores de aviação)
+        const gl = scene.make.graphics({ x: 0, y: 0, add: false });
+        const drawSkylineWindows = (bx, by, bw, bh, cols, rows, seedStart) => {
+            const padX = 5, padY = 7;
+            const stepX = (bw - padX * 2) / Math.max(1, cols);
+            const stepY = (bh - padY * 2) / Math.max(1, rows);
+            let s = seedStart;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    s = (s * 31 + 17) % 100;
+                    if (s > 46) {
+                        const wx = bx + padX + c * stepX;
+                        const wy = by + padY + r * stepY;
+                        gl.fillStyle(s > 78 ? 0xfef08a : 0xfacc15, 0.85);
+                        gl.fillRect(wx, wy, Math.max(3, stepX - 4), 4);
+                    }
+                }
+            }
+        };
+
+        drawSkylineWindows(8, 92, 42, 74, 4, 6, 13);
+        drawSkylineWindows(166, 70, 52, 92, 5, 8, 29);
+        drawSkylineWindows(222, 100, 38, 62, 3, 5, 41);
+        drawSkylineWindows(330, 84, 44, 78, 4, 7, 57);
+        drawSkylineWindows(378, 112, 36, 48, 3, 4, 71);
+
+        // Faixas luminosas dos galpões industriais
+        gl.fillStyle(0x38bdf8, 0.55);
+        gl.fillRect(62, 134, 46, 3);
+        gl.fillRect(272, 130, 44, 3);
+
+        // Sinalizadores vermelhos no topo das chaminés e antenas
+        [
+            { x: 42, y: 66 },
+            { x: 101.5, y: 57 },
+            { x: 192, y: 36 },
+            { x: 278, y: 63 }
+        ].forEach((b) => {
+            gl.fillStyle(0xef4444, 0.38);
+            gl.fillCircle(b.x, b.y, 5.5);
+            gl.fillStyle(0xfca5a5, 1);
+            gl.fillCircle(b.x, b.y, 1.8);
+        });
+
+        gl.generateTexture('bg_mountains_lights', w, h);
+        gl.destroy();
     }
 
+    // Plano urbano intermediário: Casas, Sobrados, Lajes e Postes de Camaçari (`bg_forest`: 420 x 128)
     if (!scene.textures.exists('bg_forest')) {
         const w = 420, h = 128;
         const g = scene.make.graphics({ x: 0, y: 0, add: false });
         g.fillStyle(0xffffff, 1);
-        g.fillEllipse(80, h - 6, 220, 82);
-        g.fillEllipse(245, h - 4, 240, 96);
-        g.fillEllipse(395, h - 6, 190, 78);
-        // Silhuetas suaves de pinheiros distantes
-        for (let tx = 18; tx < w; tx += 36) {
-            const th = 22 + (tx % 15);
-            const base = h - 30 - ((tx * 7) % 14);
-            g.fillTriangle(tx, base - th, tx - 9, base, tx + 9, base);
-        }
+
+        // Base urbana contínua
+        g.fillRect(0, h - 28, w, 28);
+
+        // 1) Casa térrea com telhado duas águas
+        g.fillRect(6, 82, 38, h - 82);
+        g.fillTriangle(3, 83, 47, 83, 25, 68);
+
+        // 2) Sobrado de 2 andares com platibanda e caixa d'água
+        g.fillRect(49, 58, 40, h - 58);
+        g.fillRect(47, 56, 44, 3);
+        g.fillRect(68, 49, 12, 7);
+
+        // 3) Poste de iluminação urbana
+        g.fillRect(96, 66, 2.5, h - 88);
+        g.fillRect(96, 66, 8, 2);
+
+        // 4) Casa de laje com mureta, caixa d'água e árvore no quintal
+        g.fillRect(105, 76, 44, h - 76);
+        g.fillRect(103, 74, 48, 3);
+        g.fillRect(133, 67, 10, 7);
+        g.fillRect(154, 88, 3, 18);
+        g.fillCircle(155, 81, 10);
+
+        // 5) Predinho residencial de bairro (3 andares)
+        g.fillRect(166, 52, 44, h - 52);
+        g.fillRect(164, 50, 48, 3);
+        g.fillRect(184, 43, 12, 7);
+
+        // 6) Comércio / mercadinho de bairro com marquise
+        g.fillRect(214, 78, 48, h - 78);
+        g.fillRect(211, 91, 54, 4);
+        g.fillRect(218, 72, 40, 6);
+
+        // 7) Coqueiro urbano baiano entre as construções
+        g.lineStyle(3.2, 0xffffff, 1);
+        g.beginPath();
+        g.moveTo(271, h - 22);
+        g.lineTo(274, 78);
+        g.lineTo(277, 58);
+        g.strokePath();
+        [-2.5, -1.7, -0.8, 0.05, 0.7].forEach((ang) => {
+            g.lineStyle(2.2, 0xffffff, 1);
+            g.lineBetween(277, 58, 277 + Math.cos(ang) * 14, 58 + Math.sin(ang) * 12 + 3);
+        });
+
+        // 8) Sobrado com telhado inclinado
+        g.fillRect(286, 70, 42, h - 70);
+        g.fillTriangle(283, 71, 331, 71, 307, 57);
+
+        // 9) Casa térrea de laje
+        g.fillRect(332, 82, 36, h - 82);
+        g.fillRect(330, 80, 40, 3);
+        g.fillRect(341, 74, 10, 6);
+
+        // 10) Segundo poste de iluminação
+        g.fillRect(374, 66, 2.5, h - 88);
+        g.fillRect(368, 66, 8, 2);
+
+        // 11) Sobrado estreito fechando o ciclo
+        g.fillRect(382, 64, 34, h - 64);
+        g.fillRect(380, 62, 38, 3);
+
         g.generateTexture('bg_forest', w, h);
         g.destroy();
+
+        // Camada noturna do bairro (janelas amarelas + brilho dos postes)
+        const gl = scene.make.graphics({ x: 0, y: 0, add: false });
+        const litWin = (wx, wy, ww = 6, wh = 7) => {
+            gl.fillStyle(0xfef08a, 0.32);
+            gl.fillRect(wx - 1.5, wy - 1.5, ww + 3, wh + 3);
+            gl.fillStyle(0xfde047, 0.94);
+            gl.fillRect(wx, wy, ww, wh);
+        };
+
+        // Janelas das casas e sobrados
+        litWin(13, 89, 7, 7);
+        litWin(30, 89, 7, 7);
+
+        litWin(56, 65, 7, 8);
+        litWin(74, 65, 7, 8);
+        litWin(56, 83, 7, 8);
+
+        litWin(113, 83, 8, 7);
+        litWin(131, 83, 8, 7);
+
+        litWin(173, 59, 6, 7);
+        litWin(196, 59, 6, 7);
+        litWin(184, 73, 7, 7);
+        litWin(173, 87, 6, 7);
+        litWin(196, 87, 6, 7);
+
+        // Vitrine iluminada do comércio de bairro
+        litWin(222, 97, 14, 9);
+        litWin(242, 97, 12, 9);
+
+        litWin(293, 77, 7, 7);
+        litWin(313, 77, 7, 7);
+        litWin(303, 91, 8, 7);
+
+        litWin(340, 89, 7, 7);
+        litWin(354, 89, 7, 7);
+
+        litWin(389, 71, 6, 7);
+        litWin(402, 71, 6, 7);
+        litWin(389, 86, 6, 7);
+
+        // Brilho quente dos postes de rua
+        [
+            { x: 103, y: 69 },
+            { x: 369, y: 69 }
+        ].forEach((lamp) => {
+            gl.fillStyle(0xfef08a, 0.28);
+            gl.fillCircle(lamp.x, lamp.y, 10);
+            gl.fillStyle(0xfef9c3, 1);
+            gl.fillCircle(lamp.x, lamp.y, 2.2);
+        });
+
+        gl.generateTexture('bg_forest_lights', w, h);
+        gl.destroy();
     }
 
     if (!scene.textures.exists('ground_snow')) {
@@ -3383,7 +3889,13 @@ class NoelDeliveryScene extends Phaser.Scene {
         }
 
         this.mountains = this.add.tileSprite(this.W / 2, this.groundY - 94, this.W, 210, 'bg_mountains').setDepth(6);
+        this.mountainsLights = this.add.tileSprite(this.W / 2, this.groundY - 94, this.W, 210, 'bg_mountains_lights')
+            .setDepth(6.2)
+            .setAlpha(0.08);
         this.forest = this.add.tileSprite(this.W / 2, this.groundY - 54, this.W, 128, 'bg_forest').setDepth(10);
+        this.forestLights = this.add.tileSprite(this.W / 2, this.groundY - 54, this.W, 128, 'bg_forest_lights')
+            .setDepth(10.2)
+            .setAlpha(0.12);
 
         this.snowEmitter = this.add.particles(0, 0, 'snow_particle', {
             x: { min: 0, max: this.W + 90 },
@@ -3615,6 +4127,13 @@ class NoelDeliveryScene extends Phaser.Scene {
 
         this.mountains.setTint(pal.mtn);
         this.forest.setTint(pal.forest);
+
+        if (this.mountainsLights) {
+            this.mountainsLights.setAlpha(Phaser.Math.Clamp((progress - 0.12) / 0.55, 0.08, 0.85));
+        }
+        if (this.forestLights) {
+            this.forestLights.setAlpha(Phaser.Math.Clamp((progress - 0.10) / 0.50, 0.12, 0.92));
+        }
         if (this.groundTile) this.groundTile.setTint(pal.ground);
         for (let i = 0; i < this.bgClouds.length; i++) {
             this.bgClouds[i].setTint(pal.cloud);
@@ -4036,6 +4555,12 @@ class NoelDeliveryScene extends Phaser.Scene {
         if (lm.lightsSprite) lm.lightsSprite.destroy();
         if (lm.beaconGlow) lm.beaconGlow.destroy();
         if (lm.beaconCore) lm.beaconCore.destroy();
+        if (lm.flameGlow) lm.flameGlow.destroy();
+        if (lm.flameSprite) lm.flameSprite.destroy();
+        if (lm.workerGlow) lm.workerGlow.destroy();
+        if (lm.workerSprite) lm.workerSprite.destroy();
+        if (lm.workerSpeech) lm.workerSpeech.destroy();
+        if (lm.smokeEmitter) lm.smokeEmitter.destroy();
         if (lm.badgeBg) lm.badgeBg.destroy();
         if (lm.badgeText) lm.badgeText.destroy();
     }
@@ -4067,6 +4592,7 @@ class NoelDeliveryScene extends Phaser.Scene {
         const cloudPuffs = puffSpecs.map((p) => {
             const c = this.add.image(this.W * 0.5 + p.ox, horizonY + p.oy, 'bg_cloud')
                 .setScale(p.sx, p.sy)
+                .setTint(0x052e16)
                 .setAlpha(0)
                 .setDepth(5.05);
             c.baseOx = p.ox;
@@ -4074,19 +4600,19 @@ class NoelDeliveryScene extends Phaser.Scene {
             return c;
         });
 
-        // Frase estilo nuvem leve ocupando a largura do horizonte
+        // Frase verde alien com alto contraste ocupando a largura do horizonte
         const phraseText = this.add.text(this.W * 0.5, horizonY, 'Os aliens estão vindo!', {
             fontFamily: 'Fredoka, sans-serif',
             fontSize: '30px',
             fontStyle: 'bold',
-            color: '#f8fafc',
-            stroke: '#e2e8f0',
-            strokeThickness: 2
+            color: '#39ff14',
+            stroke: '#052e16',
+            strokeThickness: 6
         })
             .setOrigin(0.5)
             .setDepth(5.15)
             .setAlpha(0);
-        phraseText.setShadow(0, 0, '#ffffff', 12, true, true);
+        phraseText.setShadow(0, 0, '#22c55e', 14, true, true);
 
         // Garante que a frase ocupe o horizonte inteiro sem cortar nas bordas (420px)
         const maxHorizonW = this.W - 28;
@@ -4169,14 +4695,14 @@ class NoelDeliveryScene extends Phaser.Scene {
         const driftY = Math.sin(time * 0.0014) * 3.5;
 
         ev.phraseText.setPosition(ev.cloudCenterX, ev.horizonY + driftY);
-        ev.phraseText.setAlpha(cloudFade * 0.40);
+        ev.phraseText.setAlpha(cloudFade * 0.88);
 
         ev.cloudPuffs.forEach((c, idx) => {
             c.setPosition(
                 ev.cloudCenterX + c.baseOx + Math.sin(time * 0.001 + idx) * 6,
                 ev.horizonY + c.baseOy + driftY
             );
-            c.setAlpha(cloudFade * 0.16);
+            c.setAlpha(cloudFade * 0.24);
         });
 
         if (progress >= 1) {
@@ -4219,6 +4745,47 @@ class NoelDeliveryScene extends Phaser.Scene {
             beaconCore = this.add.circle(startX, beaconY, 3.2, 0xfca5a5, 1).setDepth(9);
         }
 
+        // Efeitos do Polo Industrial: chama gigante + trabalhador de EPI subindo com fumaça verde
+        let flameGlow = null;
+        let flameSprite = null;
+        let workerGlow = null;
+        let workerSprite = null;
+        let workerSpeech = null;
+        let smokeEmitter = null;
+        if (def.hasPoloEffects) {
+            flameGlow = this.add.circle(startX + 81, baseY - 190, 44, 0xf97316, 0.34).setDepth(7.7);
+            flameSprite = this.add.image(startX + 81, baseY - 158, 'polo_flame')
+                .setOrigin(0.5, 0.92)
+                .setDepth(9.2);
+
+            // Depth 7.9 (atrás da boca do duto em depth 8) para dar efeito real de subir por dentro dele
+            workerGlow = this.add.circle(startX + 34, baseY - 116, 24, 0x4ade80, 0.2).setDepth(7.85);
+            workerSprite = this.add.image(startX + 34, baseY - 104, 'polo_worker')
+                .setOrigin(0.5, 1)
+                .setDepth(7.9);
+
+            // Fumaça verde subindo pelo duto junto com o trabalhador
+            smokeEmitter = this.add.particles(startX + 34, baseY - 109, 'smoke_particle', {
+                speedY: { min: -72, max: -34 },
+                speedX: { min: -24, max: 14 },
+                scale: { start: 0.45, end: 1.55 },
+                alpha: { start: 0.72, end: 0 },
+                tint: [0x4ade80, 0x22c55e, 0x86efac, 0xa3e635],
+                lifespan: 1250,
+                frequency: 110,
+                emitting: false
+            }).setDepth(8.2);
+
+            workerSpeech = this.add.text(startX + 34, baseY - 162, '"É só vapor!"', {
+                fontFamily: 'Fredoka, sans-serif',
+                fontSize: '10.5px',
+                fontStyle: 'bold',
+                color: '#bbf7d0',
+                stroke: '#052e16',
+                strokeThickness: 3
+            }).setOrigin(0.5).setDepth(9.3).setAlpha(0);
+        }
+
         // Plaquinha discreta na base do monumento (depth 11, acima das colinas mas atrás das casas)
         const badgeY = baseY - 22;
         const badgeText = this.add.text(startX, badgeY, def.label, {
@@ -4254,10 +4821,17 @@ class NoelDeliveryScene extends Phaser.Scene {
             key: def.key,
             x: startX,
             baseY,
+            animPhase: Phaser.Math.FloatBetween(0, Math.PI * 2),
             bodySprite,
             lightsSprite,
             beaconGlow,
             beaconCore,
+            flameGlow,
+            flameSprite,
+            workerGlow,
+            workerSprite,
+            workerSpeech,
+            smokeEmitter,
             badgeBg,
             badgeText
         });
@@ -4847,6 +5421,89 @@ class NoelDeliveryScene extends Phaser.Scene {
         });
     }
 
+    checkSantaHouseCollision() {
+        if (this.gameState !== 'PLAYING' || this.isInvincible || !this.santa.body) return;
+
+        const sBody = this.santa.body;
+        for (let i = 0; i < this.housesList.length; i++) {
+            const house = this.housesList[i];
+            if (!house || !house.active) continue;
+
+            // Margens suaves para acompanhar a inclinação dos telhados
+            const houseLeft = house.x - house.displayWidth * 0.5 + 12;
+            const houseRight = house.x + house.displayWidth * 0.5 - 12;
+            const houseTop = house.y - house.displayHeight + 16;
+            const houseBottom = house.y;
+
+            const hit =
+                sBody.right > houseLeft &&
+                sBody.left < houseRight &&
+                sBody.bottom > houseTop &&
+                sBody.top < houseBottom;
+
+            if (hit) {
+                this.handleSantaHouseHit(house);
+                break;
+            }
+        }
+    }
+
+    handleSantaHouseHit(house) {
+        if (this.gameState !== 'PLAYING' || this.isInvincible) return;
+
+        const damage = this.hasHalfDamage() ? 0.5 : 1;
+        this.lives = Math.max(0, Number((this.lives - damage).toFixed(1)));
+        if (damage === 0.5) {
+            this.spawnFloatingText(this.santa.x + 12, this.santa.y - 26, '-½ 💚', '#86efac', 17);
+        }
+
+        this.combo = 0;
+        this.isInvincible = true;
+
+        // Impulso para cima ao bater no telhado, evitando afundar direto no chão
+        this.santa.body.setVelocityY(-260);
+
+        soundFX.playHit();
+        this.cameras.main.shake(220, 0.015);
+        this.snowPuffEmitter.explode(14, this.santa.x + 12, this.santa.y + 12);
+
+        this.syncAllHUD();
+
+        if (this.lives <= 0) {
+            this.triggerGameOver();
+            return;
+        }
+
+        this.tweens.add({
+            targets: this.santa,
+            alpha: 0.25,
+            duration: 107,
+            repeat: 13,
+            yoyo: true,
+            onComplete: () => {
+                if (this.santa && this.santa.active) this.santa.setAlpha(1);
+                this.isInvincible = false;
+            }
+        });
+    }
+
+    handleSantaGroundHit() {
+        if (this.gameState !== 'PLAYING') return;
+
+        this.lives = 0;
+        this.combo = 0;
+        this.santa.y = this.groundY - 18;
+        this.santa.body.setVelocity(0, 0);
+        this.santa.body.setAccelerationY(0);
+
+        soundFX.playHit();
+        this.cameras.main.shake(260, 0.02);
+        this.snowPuffEmitter.explode(22, this.santa.x + 12, this.groundY - 6);
+
+        this.syncAllHUD();
+        this.triggerGameOver();
+    }
+
     triggerGameOver() {
         this.gameState = 'GAMEOVER';
         gameBridge.isFlyHeld = false;
@@ -4905,7 +5562,9 @@ class NoelDeliveryScene extends Phaser.Scene {
             this.santa.y = 235 + Math.sin(time * 0.003) * 14;
             this.santa.angle = Math.cos(time * 0.003) * 4;
             this.mountains.tilePositionX += 14 * dt;
+            if (this.mountainsLights) this.mountainsLights.tilePositionX = this.mountains.tilePositionX;
             this.forest.tilePositionX += 32 * dt;
+            if (this.forestLights) this.forestLights.tilePositionX = this.forest.tilePositionX;
             this.groundTile.tilePositionX += 70 * dt;
             return;
         }
@@ -4918,7 +5577,9 @@ class NoelDeliveryScene extends Phaser.Scene {
 
         // --- 1. PARALAXE & CHÃO ---
         this.mountains.tilePositionX += speed * 0.14 * dt;
+        if (this.mountainsLights) this.mountainsLights.tilePositionX = this.mountains.tilePositionX;
         this.forest.tilePositionX += speed * 0.28 * dt;
+        if (this.forestLights) this.forestLights.tilePositionX = this.forest.tilePositionX;
         this.groundTile.tilePositionX += moveDx;
 
         // --- 2. PONTOS TURÍSTICOS DA BAHIA AO FUNDO (PARALAXE ~0.32x, 10–16s) ---
@@ -4943,6 +5604,42 @@ class NoelDeliveryScene extends Phaser.Scene {
                 const blinkOn = Math.sin(time * 0.0065) > -0.15;
                 lm.beaconGlow.setAlpha(blinkOn ? 0.58 : 0.06);
                 lm.beaconCore.setAlpha(blinkOn ? 1.0 : 0.22);
+            }
+
+            if (lm.flameSprite && lm.flameGlow) {
+                const f1 = Math.sin(time * 0.017);
+                const f2 = Math.cos(time * 0.029);
+                lm.flameSprite.setPosition(rx + 81, lm.baseY - 158);
+                lm.flameSprite.setScale(0.94 + f1 * 0.10, 0.92 + f2 * 0.15);
+                lm.flameSprite.setAngle(-8 + f1 * 6);
+
+                lm.flameGlow.setPosition(rx + 77, lm.baseY - 190);
+                lm.flameGlow.setScale(0.92 + f2 * 0.14);
+                lm.flameGlow.setAlpha(0.24 + (0.5 + 0.5 * f1) * 0.18);
+            }
+
+            if (lm.workerSprite && lm.workerGlow) {
+                // Trabalhador sobe pelo duto acompanhado de fumaça verde e volta a descer
+                const pop = Phaser.Math.Clamp((Math.sin(time * 0.0026 + (lm.animPhase || 0)) + 0.35) / 1.15, 0, 1);
+                const workerX = rx + 34;
+                const workerY = Phaser.Math.Linear(lm.baseY - 58, lm.baseY - 104, pop);
+
+                lm.workerSprite.setPosition(workerX, workerY);
+                lm.workerSprite.setAngle(Math.sin(time * 0.006) * 3.5 * pop);
+
+                lm.workerGlow.setPosition(workerX, lm.baseY - 114);
+                lm.workerGlow.setScale(0.85 + pop * 0.4);
+                lm.workerGlow.setAlpha(0.08 + pop * 0.28);
+
+                if (lm.smokeEmitter) {
+                    lm.smokeEmitter.setPosition(workerX, lm.baseY - 109);
+                    lm.smokeEmitter.emitting = pop > 0.14;
+                }
+
+                if (lm.workerSpeech) {
+                    lm.workerSpeech.setPosition(workerX, workerY - 56);
+                    lm.workerSpeech.setAlpha(Phaser.Math.Clamp((pop - 0.55) / 0.35, 0, 1) * 0.95);
+                }
             }
 
             if (lm.badgeText && lm.badgeBg) {
@@ -4982,13 +5679,19 @@ class NoelDeliveryScene extends Phaser.Scene {
         }
 
         const minY = 92;
-        const maxY = this.groundY - 166; // 540: permite voar baixo perto dos pinheiros sem entrar nas casas
         if (this.santa.y < minY) {
             this.santa.y = minY;
             if (this.santa.body.velocity.y < 0) this.santa.body.setVelocityY(0);
-        } else if (this.santa.y > maxY) {
-            this.santa.y = maxY;
-            if (this.santa.body.velocity.y > 0) this.santa.body.setVelocityY(0);
+        }
+
+        // Colisão com as casas (perde vida e quica para cima)
+        this.checkSantaHouseCollision();
+        if (this.gameState !== 'PLAYING') return;
+
+        // Colisão direta com o chão nevado (Game Over imediato)
+        if (this.santa.body && this.santa.body.bottom >= this.groundY - 4) {
+            this.handleSantaGroundHit();
+            return;
         }
 
         const targetAngle = Phaser.Math.Clamp(this.santa.body.velocity.y * 0.06, -18, 20);
