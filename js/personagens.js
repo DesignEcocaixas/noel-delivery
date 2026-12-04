@@ -40,5 +40,19 @@ window.NOEL_PERSONAGENS = [
             halfDamage: true,
             laserAmmo: 8
         }
-    }
+    },
+    {
+        id: 'operario',
+        name: 'Operário do Polo',
+        subtitle: 'Trabalhador do Polo Industrial de Camaçari',
+        imgSrc: './img/personagens/operario.png',
+        emoji: '👷‍♂️'
+    },
+    {
+        id: 'chines-byd',
+        name: 'Chinês da BYD',
+        subtitle: 'Engenheiro elétrico da BYD',
+        imgSrc: './img/personagens/chines-byd.png',
+        emoji: '👨‍🏭'
+    },
 ];
