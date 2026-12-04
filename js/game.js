@@ -996,7 +996,7 @@ const gameBridge = {
         }
 
         try {
-            const res = await fetch(`${RANKING_API_URL}?limit=10`, { cache: 'no-store' });
+            const res = await fetch(`${RANKING_API_URL}?limit=100`, { cache: 'no-store' });
             if (!res.ok) return;
             const data = await res.json();
             if (data && data.ok) {
@@ -1479,7 +1479,7 @@ const gameBridge = {
         }
 
         this.ranking.sort((a, b) => (b.score - a.score) || (b.pizzas - a.pizzas) || (a.updatedAt - b.updatedAt));
-        this.ranking = this.ranking.slice(0, 10);
+        this.ranking = this.ranking.slice(0, 100);
 
         if (score > this.playerDbScore) {
             this.playerDbScore = score;
@@ -1511,7 +1511,7 @@ const gameBridge = {
         return score > prevOverall && score > 0;
     },
 
-    renderRankingList(targetUl, maxItems = 5) {
+    renderRankingList(targetUl, maxItems = null) {
         if (!targetUl) return;
         targetUl.innerHTML = '';
 
@@ -1540,7 +1540,8 @@ const gameBridge = {
             .toLocaleLowerCase('pt-BR');
         const medals = ['🥇', '🥈', '🥉'];
 
-        this.ranking.slice(0, maxItems).forEach((entry, idx) => {
+        const list = maxItems ? this.ranking.slice(0, maxItems) : this.ranking;
+        list.forEach((entry, idx) => {
             const li = document.createElement('li');
             const isJustUpdated = Boolean(this.lastUpdatedPlayerKey && entry.key === this.lastUpdatedPlayerKey);
             li.className = 'ranking-item'
@@ -1597,8 +1598,8 @@ const gameBridge = {
                 ui.titleHighscore = document.getElementById('title-highscore');
             }
         }
-        this.renderRankingList(ui.titleRankingList, 5);
-        this.renderRankingList(ui.goRankingList, 3);
+        this.renderRankingList(ui.titleRankingList);
+        this.renderRankingList(ui.goRankingList);
     }
 };
 

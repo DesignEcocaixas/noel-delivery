@@ -114,7 +114,7 @@ io.on('connection', async (socket) => {
 
 app.get('/api/ranking', async (req, res) => {
     try {
-        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit || '10', 10) || 10));
+        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 100));
         const charId = typeof req.query.charId === 'string' ? req.query.charId.trim().slice(0, 48) : '';
         const data = await queryRanking(limit, charId);
         res.json({ ok: true, ...data });
